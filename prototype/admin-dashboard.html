@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusHelp - Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>CampusHelp - Administrator Dashboard</h1>
+    <nav><a href="index.html">Home</a><a href="student-request.html">Student request</a><a href="admin-dashboard.html">Admin dashboard</a></nav>
+  </header>
+  <main class="wide">
+    <div class="stats">
+      <div class="stat open"><div class="num" id="countOpen">0</div>Open</div>
+      <div class="stat progress"><div class="num" id="countProgress">0</div>In Progress</div>
+      <div class="stat done"><div class="num" id="countDone">0</div>Completed</div>
+    </div>
+
+    <div class="card">
+      <h2>All requests</h2>
+      <table>
+        <thead>
+          <tr><th>Request ID</th><th>Student ID</th><th>Category</th><th>Priority</th><th>Description</th><th>Assigned to</th><th>Status</th></tr>
+        </thead>
+        <tbody id="requestRows"></tbody>
+      </table>
+      <button type="button" class="secondary" id="resetBtn">Reset demo data</button>
+    </div>
+    <p class="note">Prototype: changes are saved only in this browser.</p>
+  </main>
+
+  <script src="data.js"></script>
+  <script>
+    function makeSelect(options, current, onChange) {
+      var select = document.createElement("select");
+      for (var i = 0; i < options.length; i++) {
+        var opt = document.createElement("option");
+        opt.textContent = options[i];
+        if (options[i] === current) { opt.selected = true; }
+        select.appendChild(opt);
+      }
+      select.addEventListener("change", function () { onChange(select.value); });
+      return select;
+    }
+
+    function showDashboard() {
+      var list = loadRequests();
+      var open = 0, progress = 0, done = 0;
+      var rows = document.getElementById("requestRows");
+      rows.innerHTML = "";
+
+      list.forEach(function (req, index) {
+        if (req.status === "Open") { open++; }
+        if (req.status === "In Progress") { progress++; }
+        if (req.status === "Completed") { done++; }
+
+        var tr = document.createElement("tr");
+        tr.id = "row-" + req.id;
+        [req.id, req.studentId, req.category, req.priority, req.description].forEach(function (value) {
+          var td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
+        var tdAssign = document.createElement("td");
+        tdAssign.appendChild(makeSelect(STAFF, req.assignedTo, function (value) {
+          list[index].assignedTo = value;
+          saveRequests(list);
+        }));
+        tr.appendChild(tdAssign);
+
+        var tdStatus = document.createElement("td");
+        tdStatus.appendChild(makeSelect(STATUSES, req.status, function (value) {
+          list[index].status = value;
+          saveRequests(list);
+          showDashboard();
+        }));
+        tr.appendChild(tdStatus);
+        rows.appendChild(tr);
+      });
+
+      document.getElementById("countOpen").textContent = open;
+      document.getElementById("countProgress").textContent = progress;
+      document.getElementById("countDone").textContent = done;
+    }
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      resetDemoData();
+      showDashboard();
+    });
+
+    showDashboard();
+  </script>
+</body>
+</html>
