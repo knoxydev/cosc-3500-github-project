@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusHelp - Submit a Request</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>CampusHelp</h1>
+    <nav><a href="index.html">Home</a><a href="student-request.html">Student request</a><a href="admin-dashboard.html">Admin dashboard</a></nav>
+  </header>
+  <main>
+    <div class="card">
+      <h2>Submit a service request</h2>
+      <form id="requestForm" novalidate>
+        <label for="studentId">Student ID *</label>
+        <input type="text" id="studentId" placeholder="7 digits, for example 4247060">
+        <div class="error" id="errStudentId"></div>
+
+        <label for="category">Request category *</label>
+        <select id="category">
+          <option value="">Choose a category</option>
+          <option>IT Support</option>
+          <option>Classroom Maintenance</option>
+          <option>Library Assistance</option>
+          <option>Administrative Services</option>
+        </select>
+        <div class="error" id="errCategory"></div>
+
+        <label>Priority *</label>
+        <div class="radio-row">
+          <input type="radio" name="priority" id="pLow" value="Low"><label for="pLow">Low</label>
+          <input type="radio" name="priority" id="pMedium" value="Medium"><label for="pMedium">Medium</label>
+          <input type="radio" name="priority" id="pHigh" value="High"><label for="pHigh">High</label>
+        </div>
+        <div class="error" id="errPriority"></div>
+
+        <label for="description">Description *</label>
+        <textarea id="description" placeholder="Write your problem"></textarea>
+        <div class="error" id="errDescription"></div>
+
+        <button type="submit" id="submitBtn">Submit</button>
+      </form>
+      <div id="confirmation" class="success" style="display:none"></div>
+    </div>
+
+    <div class="card">
+      <h2>Track my request</h2>
+      <label for="trackId">Request ID</label>
+      <input type="text" id="trackId" placeholder="for example CH-1001">
+      <button type="button" id="trackBtn">Check status</button>
+      <div id="trackResult" style="margin-top:12px"></div>
+    </div>
+    <p class="note">Prototype: data is saved only in this browser. No real email is sent.</p>
+  </main>
+
+  <script src="data.js"></script>
+  <script>
+    var form = document.getElementById("requestForm");
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var studentId = document.getElementById("studentId").value.trim();
+      var category = document.getElementById("category").value;
+      var checked = document.querySelector("input[name=priority]:checked");
+      var priority = checked ? checked.value : "";
+      var description = document.getElementById("description").value.trim();
+
+      // required field validation
+      var ok = true;
+      document.getElementById("errStudentId").textContent = "";
+      document.getElementById("errCategory").textContent = "";
+      document.getElementById("errPriority").textContent = "";
+      document.getElementById("errDescription").textContent = "";
+
+      if (studentId === "") {
+        document.getElementById("errStudentId").textContent = "Student ID is required.";
+        ok = false;
+      } else if (!/^[0-9]{7}$/.test(studentId)) {
+        document.getElementById("errStudentId").textContent = "Student ID must have 7 digits.";
+        ok = false;
+      }
+      if (category === "") {
+        document.getElementById("errCategory").textContent = "Please choose a category.";
+        ok = false;
+      }
+      if (priority === "") {
+        document.getElementById("errPriority").textContent = "Please choose a priority.";
+        ok = false;
+      }
+      if (description === "") {
+        document.getElementById("errDescription").textContent = "Description is required.";
+        ok = false;
+      }
+      if (!ok) { return; }
+
+      var list = loadRequests();
+      var newId = nextRequestId(list);
+      list.push({ id: newId, studentId: studentId, category: category, priority: priority,
+                  description: description, assignedTo: "Not assigned", status: "Open" });
+      saveRequests(list);
+
+      var box = document.getElementById("confirmation");
+      box.innerHTML = "<b>Your request was submitted.</b><br>Request ID: <b id='newRequestId'>" + newId +
+        "</b><br>Category: " + category + ", priority: " + priority +
+        ".<br>Status: Open. Save this ID to track your request.";
+      box.style.display = "block";
+      form.reset();
+    });
+
+    document.getElementById("trackBtn").addEventListener("click", function () {
+      var id = document.getElementById("trackId").value.trim().toUpperCase();
+      var list = loadRequests();
+      var found = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === id) { found = list[i]; }
+      }
+      var result = document.getElementById("trackResult");
+      if (found) {
+        result.innerHTML = "<b>" + found.id + "</b>: " + found.category + " (" + found.priority +
+          " priority)<br>Status: <b id='trackStatus'>" + found.status + "</b><br>Assigned to: " + found.assignedTo;
+      } else {
+        result.innerHTML = "<span class='error'>Request not found. Check the request ID.</span>";
+      }
+    });
+  </script>
+</body>
+</html>
